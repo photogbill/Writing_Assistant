@@ -51,6 +51,7 @@ writing_workshop/codex/claims.py
 writing_workshop/codex/extract.py
 writing_workshop/codex/reconsider.py
 writing_workshop/codex/select.py
+writing_workshop/codex/spec.py
 writing_workshop/codex/store.py
 writing_workshop/context/__init__.py
 writing_workshop/context/assembler.py
@@ -66,6 +67,7 @@ writing_workshop/craft/fiction.py
 writing_workshop/craft/lyrics.py
 writing_workshop/craft/rules.py
 writing_workshop/craft/shared.py
+writing_workshop/craft/suno.py
 writing_workshop/craft/technical.py
 writing_workshop/export/__init__.py
 writing_workshop/export/shunn.py

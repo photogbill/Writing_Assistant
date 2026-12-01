@@ -1,11 +1,11 @@
 Metadata-Version: 2.4
 Name: writing-workshop
-Version: 1.2.0
+Version: 1.4.0
 Summary: A workshop that knows the whole document better than the author can hold in their head, and never writes in the author's place.
 Author-email: Bill <photogbill@users.noreply.github.com>
 License: Apache-2.0
-Project-URL: Homepage, https://github.com/photogbill/Writing-Workshop
-Project-URL: Source, https://github.com/photogbill/Writing-Workshop
+Project-URL: Homepage, https://github.com/photogbill/Writing_Assistant
+Project-URL: Source, https://github.com/photogbill/Writing_Assistant
 Keywords: writing,manuscript,continuity,technical-writing,offline,local-models
 Classifier: Development Status :: 4 - Beta
 Classifier: Intended Audience :: End Users/Desktop
@@ -205,11 +205,14 @@ for finding in report.problems():
 
 ```
 python -m unittest discover -s tests -t tests
+python -m pytest            # the same suite; pyproject puts tests/ on the path
 ```
 
-225 checks, no third-party dependency, no Qt, no model. They are
-`unittest`-style deliberately: a pytest-only suite is silently collected as
-*nothing* by `unittest discover`, which reports OK while tests are failing,
-and a suite that can lie about being green is worse than no suite.
+337 tests (2026-10-28), no third-party dependency, no Qt, no model. They
+are `unittest`-style deliberately: a pytest-only suite is silently
+collected as *nothing* by `unittest discover`, which reports OK while tests
+are failing, and a suite that can lie about being green is worse than no
+suite. Both runners collect all of them — until 2026-10-28 pytest
+collected none, with seventeen collection errors.
 
 Apache-2.0.
