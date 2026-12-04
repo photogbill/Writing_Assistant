@@ -400,6 +400,21 @@ def _np_after(words: list[str], index: int) -> str:
     return " ".join(out)
 
 
+#: A full stop after one of these does not end a sentence ("approx.",
+#: "Dr.", "e.g."). Shared with `sources`; ATK's build plan review R4.
+#: Words that also end ordinary sentences ("no", "co", "est") are left
+#: out on purpose: a missed split costs less than a merged sentence.
+ABBREVIATIONS = {"approx", "dr", "mr", "mrs", "ms", "prof", "fig", "figs",
+                 "vs", "etc", "inc", "ltd", "corp", "jr", "sr", "e.g",
+                 "i.e", "eg", "ie", "cf", "al", "ca", "dept", "col", "lt",
+                 "sgt", "capt", "vol", "pp", "u.s", "u.k"}
+
+
+def _abbreviation_before(prose: str, i: int) -> bool:
+    m = re.search(r"([A-Za-z][A-Za-z.]*)$", prose[max(0, i - 12):i])
+    return bool(m) and m.group(1).lower().rstrip(".") in ABBREVIATIONS
+
+
 def _sentence_bounds(prose: str, start: int, end: int) -> tuple[int, int]:
     """The sentence around a quantity. A single newline is a re-wrap, not a
     sentence end ("the torque for the lid⏎bolts is 40 Nm"); a blank line
@@ -409,6 +424,8 @@ def _sentence_bounds(prose: str, start: int, end: int) -> tuple[int, int]:
         if ch in "!?":
             return True
         if ch == ".":
+            if _abbreviation_before(prose, i):
+                return False
             return not (0 < i < len(prose) - 1 and prose[i - 1].isdigit()
                         and prose[i + 1].isdigit())
         return ch == "\n" and (prose[i - 1:i] == "\n"

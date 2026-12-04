@@ -52,6 +52,10 @@ class Rule:
     whole_word: bool = True
     hint: str = ""
     enabled: bool = True
+    #: N3 (build plan 2026-12-03): a hit from this rule stops Export until
+    #: it is fixed or dismissed with a reason — the house rule for a paper
+    #: going through official channels ("no personal names").
+    blocks_export: bool = False
     source: str = "project"         # "project" | "house"
     #: Filled by `compile_one`. A rule that did not compile still exists,
     #: still appears in the list, and reports itself.
@@ -90,6 +94,7 @@ def compile_one(raw: dict, *, source: str = "project",
         whole_word=bool(raw.get("whole_word", True)),
         hint=str(raw.get("hint") or ""),
         enabled=bool(raw.get("enabled", True)),
+        blocks_export=bool(raw.get("blocks_export", False)),
         source=source)
     if rule.scope not in SCOPES:
         rule.error = (f"scope {rule.scope!r} is not one of "
@@ -160,7 +165,7 @@ def example() -> list[dict]:
 WRITTEN = {"id": "", "message": "", "pattern": "", "phrase": "",
            "severity": WARN, "scope": DEFAULT_SCOPE, "files": "",
            "ignorecase": True, "whole_word": True, "hint": "",
-           "enabled": True}
+           "enabled": True, "blocks_export": False}
 
 
 def to_json(rules: list) -> dict:

@@ -180,7 +180,8 @@ python -m unittest discover -s tests -t tests
 python -m pytest            # the same suite; pyproject puts tests/ on the path
 ```
 
-337 tests (2026-10-28), no third-party dependency, no Qt, no model. They
+430 tests (counted 2026-12-04 after build plan 2026-12-03, run 3; 368 on
+2026-12-03), no third-party dependency, no Qt, no model. They
 are `unittest`-style deliberately: a pytest-only suite is silently
 collected as *nothing* by `unittest discover`, which reports OK while tests
 are failing, and a suite that can lie about being green is worse than no

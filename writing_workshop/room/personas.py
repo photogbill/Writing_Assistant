@@ -23,11 +23,14 @@ polite:
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 
 LINE_EDITOR = "line_editor"
 CONTINUITY_READER = "continuity_reader"
 EXPANDER = "expander"
 ADVERSARY = "adversary"
+OFFICER = "officer"
+HOSTILE = "hostile_reviewer"
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,9 @@ class Persona:
     temperature: float = 0.3
     wants_claims: bool = False
     doc_types: tuple[str, ...] = ("technical", "fiction")
+    #: N6: what the persona is GIVEN, made by code: "" = the passage as it
+    #: is; "skim" = only what a skimmer sees (`skim`).
+    sees: str = ""
 
 
 _LINE = Persona(
@@ -134,8 +140,99 @@ _ADVERSARY_LYRIC = Persona(
     "nothing, answer exactly: NOTHING.",
     returns_text=False, temperature=0.2, doc_types=("lyrics",))
 
+#: N6 (build plan 2026-12-03): two readers for reports. Notes only.
+_OFFICER = Persona(
+    OFFICER, "The Officer With Ninety Seconds",
+    "Reads only the title, first paragraph, headings, bold text and last "
+    "paragraph — and decides.",
+    "You are a senior officer with ninety seconds between meetings. You "
+    "have read ONLY what is below: the title, the first paragraph, the "
+    "headings, anything in bold and the last paragraph. You do not read "
+    "anything else, and you do not guess what it says.",
+    "Say in one or two lines what you would decide or do from this alone. "
+    "Then list what you could NOT tell from it — the question you would "
+    "have to ask the author. Quote the words you relied on.",
+    returns_text=False, temperature=0.2, doc_types=("report", "technical"),
+    sees="skim")
+
+_HOSTILE = Persona(
+    HOSTILE, "The Hostile Reviewer",
+    "Finds the weakest claim, the unsupported assertion, and the question "
+    "the paper avoids.",
+    "You are a reviewer who wants this paper to fail and must be fair "
+    "about why. You give notes only — you never rewrite a sentence.",
+    "Report three things, each with the exact words quoted: the WEAKEST "
+    "claim and why; an ASSERTION with no support (no source marker, no "
+    "evidence); and the QUESTION the paper avoids answering. If one does "
+    "not exist, say so for that one.",
+    returns_text=False, temperature=0.2, doc_types=("report",))
+
 ALL: tuple[Persona, ...] = (_LINE, _CONTINUITY, _EXPANDER, _ADVERSARY_TECH,
-                            _ADVERSARY_FIC, _LINE_LYRIC, _ADVERSARY_LYRIC)
+                            _ADVERSARY_FIC, _LINE_LYRIC, _ADVERSARY_LYRIC,
+                            _OFFICER, _HOSTILE)
+
+
+_BOLD = re.compile(r"\*\*(.+?)\*\*|__(.+?)__", re.S)
+
+
+def skim(text: str) -> str:
+    """What a skimmer sees, by code and nothing else: the title (the first
+    heading), the first paragraph, every heading, anything in bold, and
+    the last paragraph — in that order, each once. Deterministic."""
+    # Review R16: a heading is its own line even with text right under it;
+    # a setext heading ("Title" over "===") is a heading; bold never spans
+    # a paragraph break.
+    lines = (text or "").replace("\r\n", "\n").split("\n")
+    headings, paras, cur = [], [], []
+
+    def flush():
+        if cur:
+            paras.append(" ".join(x.strip() for x in cur).strip())
+            cur.clear()
+
+    i = 0
+    while i < len(lines):
+        ln = lines[i]
+        nxt = lines[i + 1] if i + 1 < len(lines) else ""
+        if re.match(r"\s{0,3}#{1,6}\s", ln):
+            flush()
+            headings.append(ln.strip().lstrip("#").strip())
+        elif ln.strip() and re.fullmatch(r"\s{0,3}(=+|-+)\s*", nxt) \
+                and not cur:
+            flush()
+            headings.append(ln.strip())
+            i += 1
+        elif not ln.strip():
+            flush()
+        else:
+            cur.append(ln)
+        i += 1
+    flush()
+    paras = [p for p in paras if p]
+    bold = []
+    for para in paras:
+        for m in _BOLD.finditer(para):
+            b = " ".join((m.group(1) or m.group(2) or "").split())
+            if b and b not in bold:
+                bold.append(b)
+    out = []
+    if headings:
+        out.append(f"TITLE: {headings[0]}")
+    if paras:
+        out.append(f"FIRST PARAGRAPH:\n{paras[0]}")
+    if len(headings) > 1:
+        out.append("HEADINGS:\n" + "\n".join(f"- {h}"
+                                              for h in headings[1:]))
+    if bold:
+        out.append("IN BOLD:\n" + "\n".join(f"- {b}" for b in bold))
+    if len(paras) > 1:
+        out.append(f"LAST PARAGRAPH:\n{paras[-1]}")
+    return "\n\n".join(out)
+
+
+def given(persona: Persona, text: str) -> str:
+    """What `persona` is shown of `text`."""
+    return skim(text) if persona.sees == "skim" else text
 
 
 def for_document(document_type: str) -> list[Persona]:

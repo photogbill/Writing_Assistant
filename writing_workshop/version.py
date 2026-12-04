@@ -22,4 +22,25 @@
 #: `fingerprint.speaker_report`; read-aloud passages end at a paragraph;
 #: "I Will Email You" is no longer section "I". ATK's new pages call these,
 #: so ATK requires this version.
-__version__ = "1.4.0"
+#:
+#: 1.5.0 — build plan 2026-12-03, FC4: `codex.cards` — canon cards compiled
+#: by code from accepted claims (traits, current states, relationships,
+#: superseded values as history), keyed by the host's name list so an
+#: alias lands on the right card; and `relocate`, which re-finds each
+#: claim's quoted sentence in the manuscript as it now stands (moved, still
+#: in place, orphaned, unanchored). No schema change. Also FS9: `fingerprint.calibrate` /
+#: `percentile` and `Fingerprint.calibration` (an optional field; older
+#: fingerprint files load with none). And FS7: `slop` — a per-model ledger of
+#: over-used 3–5-word phrases, counted against the author's own text. And FS4:
+#: `exemplars` — windows of the author's own prose classified by
+#: measurement and chosen for the kind of scene to be written. And FC5:
+#: `continuity.clock` — the story clock's four arithmetic checks. And N2:
+#: `sources` — the source ledger (`.workshop/sources.json`), markers, the
+#: generated reference list; the `SourceReader` host port (`Host.sources`);
+#: the built-in `report` document type and its `citations`, `unsupported`
+#: and `quote_drift` checks; N3: `summary_agrees` and `answer_first`, a
+#: rule's `blocks_export`, `export.blockers` and `export.with_references`.
+#: N6: two Room readers for reports and `Persona.sees` / `personas.skim`.
+#: ATK's Codex page and
+#: drafting brief call these, so ATK requires this version.
+__version__ = "1.5.0"

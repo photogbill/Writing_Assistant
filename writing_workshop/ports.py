@@ -389,6 +389,19 @@ class FixedClock:
 # ---------------------------------------------------------------------------
 
 
+class SourceReader(Protocol):
+    """N2: turn a source file into text. The engine's default
+    (`sources.TextReader`) reads .md, .txt and .docx; a host adds PDFs
+    and its own entities."""
+
+    def __call__(self, path) -> str: ...
+
+
+def _default_reader():
+    from .sources import TextReader
+    return TextReader()
+
+
 @dataclass
 class Host:
     """Everything the workshop may ask of its host, in one object.
@@ -404,6 +417,8 @@ class Host:
     speech: Any = field(default_factory=NoSpeech)
     events: Any = field(default_factory=SilentEvents)
     clock: Any = field(default_factory=SystemClock)
+    #: N2: how a source file becomes text (see `SourceReader`).
+    sources: Any = field(default_factory=_default_reader)
 
     def has_model(self) -> bool:
         try:

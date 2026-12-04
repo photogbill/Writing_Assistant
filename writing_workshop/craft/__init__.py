@@ -107,8 +107,8 @@ def _load() -> None:
     """
     if REGISTRY:
         return
-    from . import (fiction, lyrics, rules, shared, suno,  # noqa: F401
-                   technical)
+    from . import (fiction, lyrics, rules, shared, sources,  # noqa: F401
+                   suno, technical)
 
 
 def registry() -> dict[str, Registered]:

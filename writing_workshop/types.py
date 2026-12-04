@@ -429,6 +429,10 @@ class Fingerprint:
     n_sentences: int = 0
     fitted_on: str = ""
     version: int = 1
+    #: FS9 (build plan 2026-12-03): window size in sentences (as a string,
+    #: for JSON) -> the SORTED drift scores of the baseline's own windows of
+    #: that size. Empty for a fingerprint fitted before 1.5.0.
+    calibration: dict = field(default_factory=dict)
 
     @property
     def trustworthy(self) -> bool:

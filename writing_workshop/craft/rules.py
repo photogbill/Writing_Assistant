@@ -105,7 +105,8 @@ def project_rules(ctx: Ctx) -> CraftReport:
                         span=span, section_id=sec.id if sec else "",
                         evidence=[ctx.doc.quote(span)],
                         data={"rule": rule.id, "match": m.group(0),
-                              "source": rule.source, "scope": rule.scope}))
+                              "source": rule.source, "scope": rule.scope,
+                              "blocks_export": rule.blocks_export}))
         if hits:
             counts[rule.id] = hits
         if hits > limit:

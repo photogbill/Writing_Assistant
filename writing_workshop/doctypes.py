@@ -68,6 +68,16 @@ BUILTIN: dict[str, DocType] = {
         exports=("plain",),
         blurb="Words meant to be sung. Syllables per line, refrains that "
               "drifted, rhyme scheme."),
+    #: N2/N3 (build plan 2026-12-03): a report is technical writing whose
+    #: every fact must be traceable to a source.
+    "report": DocType(
+        "report", "Report", base=TECHNICAL, builtin=True,
+        add=("citations", "unsupported", "quote_drift", "summary_agrees",
+             "answer_first"),
+        exports=("numbered", "plain"),
+        blurb="Reports, memos, briefs. The technical checks plus sources: "
+              "citations, unsupported statements, numbers that drifted "
+              "from their source."),
 }
 
 

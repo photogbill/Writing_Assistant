@@ -91,7 +91,10 @@ class Room:
                  claims: list[Claim] | None = None, notes: str = "",
                  cancel=None) -> Critique:
         """Ask for a reading. Returns notes that can never be applied."""
-        reply = self._ask(persona, text, context, claims, notes, cancel)
+        from .personas import given
+        # N6: a persona that sees only a skim is given only the skim.
+        reply = self._ask(persona, given(persona, text), context, claims,
+                          notes, cancel)
         body = (reply or "").strip()
         #: CLEAN MEANS THE WORD, NOT A SENTENCE THAT STARTS WITH IT. The
         #: personas are told to answer exactly NOTHING when there is nothing

@@ -366,7 +366,9 @@ def from_manuscript(doc, *, sections=None, fitted_on: str = "",
     note = fitted_on or f"{len(texts)} sections"
     if spans:
         note += f", {len(spans)} accepted passages excluded"
-    return fit(texts, fitted_on=note)
+    # FS9: calibrated against its own windows, so a short passage is
+    # ranked against short passages of the author's, not a fixed number.
+    return calibrate(fit(texts, fitted_on=note), texts)
 
 
 def by_group(doc, assign, *, sections=None) -> dict[str, Fingerprint]:
@@ -495,7 +497,8 @@ def save(fp: Fingerprint, path: str | Path) -> Path:
     path.write_text(json.dumps({
         "metrics": fp.metrics, "spread": fp.spread, "n_words": fp.n_words,
         "n_sentences": fp.n_sentences, "fitted_on": fp.fitted_on,
-        "version": fp.version}, indent=2), encoding="utf-8")
+        "version": fp.version, "calibration": fp.calibration}, indent=2),
+        encoding="utf-8")
     return path
 
 
@@ -512,4 +515,62 @@ def load(path: str | Path) -> Fingerprint | None:
                        n_words=int(data.get("n_words") or 0),
                        n_sentences=int(data.get("n_sentences") or 0),
                        fitted_on=data.get("fitted_on", ""),
-                       version=int(data.get("version") or 1))
+                       version=int(data.get("version") or 1),
+                       calibration={str(k): sorted(float(x) for x in v)
+                                    for k, v in (data.get("calibration")
+                                                 or {}).items()
+                                    if isinstance(v, list)})
+
+
+
+# ---------------------------------------------------------------------------
+# FS9 (build plan 2026-12-03): a calibrated drift number
+# ---------------------------------------------------------------------------
+#
+# `drift_score` is a root-mean-square of z-scores, and its meaning depends on
+# the length of what is scored: a three-sentence passage of the author's own
+# prose routinely scores higher than a twenty-sentence one, because short
+# samples are noisy. A fixed threshold ("above 1.5 is not you") is therefore
+# wrong in exactly the place it is most used — short candidates. So the
+# baseline is scored against ITSELF, in windows of several lengths, and a
+# passage is reported as a PERCENTILE among the author's own windows of the
+# nearest length: 50 is typical of the author, 95 is unlike nineteen in
+# twenty of their own passages.
+
+CALIBRATION_SIZES = (2, 3, 4, 6, 10, 16)
+
+
+def calibrate(fp: Fingerprint, texts: list[str],
+              sizes=CALIBRATION_SIZES) -> Fingerprint:
+    """Fill `fp.calibration` from the texts it was fitted on. Sizes with
+    fewer than 10 windows are left out (too few to rank against)."""
+    table: dict = {}
+    for size in sizes:
+        scores = []
+        for text in texts:
+            for window in windows(text, size):
+                scores.append(drift_score(score(fp, window)))
+        if len(scores) >= 10:
+            table[str(size)] = sorted(scores)
+    fp.calibration = table
+    return fp
+
+
+def percentile(fp: Fingerprint, text: str) -> float | None:
+    """Where `text`'s drift sits among the baseline's own windows of the
+    nearest length, 0–100. None when the fingerprint has no calibration —
+    the caller says so rather than inventing a number."""
+    if not fp.calibration:
+        return None
+    n = max(1, len(T.sentences(text)))
+    sizes = sorted(int(k) for k in fp.calibration)
+    size = min(sizes, key=lambda s: (abs(s - n), s))
+    table = fp.calibration[str(size)]
+    drifts = score(fp, text)
+    if not drifts:
+        # Review 2026-12-04 (R2): too short to measure is not "very like
+        # the author" — it is unmeasured, and says so.
+        return None
+    value = drift_score(drifts)
+    below = sum(1 for x in table if x <= value)
+    return round(100.0 * below / len(table), 1)

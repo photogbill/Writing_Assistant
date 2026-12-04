@@ -128,7 +128,11 @@ def apply(old: str, hunks: list[Hunk], accepted: set[int] | None = None
       hunks were taken from.
 
     `apply(old, diff(old, new)) == new` is a property test now, over
-    random paragraph, heading and blank-line edits.
+    random paragraph, heading and blank-line edits — EXCEPT a
+    whitespace-only change between two unchanged sentences (an extra blank
+    line), which is no hunk at all, because sentences are matched with
+    whitespace normalised; `apply` keeps the old spacing there. Found by
+    ATK's H2 fuzz (2026-12-04) and kept: see `_norm`.
     """
     if not hunks:
         return old
